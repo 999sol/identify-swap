@@ -1,6 +1,5 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import React from "react";
-import { Loadable } from "../../utils/types";
 import {
   addNotification,
   dispatchErrorNotification,
@@ -8,7 +7,6 @@ import {
 import * as WalletAPI from "../../api/wallet";
 import { RootState } from "../../app/rootReducer";
 import { APIFactory, SwapParameters } from "../../api/pool";
-import { APIFactory as TokenAPIFactory } from "../../api/token/";
 import { Pool, SerializablePool } from "../../api/pool/Pool";
 import { ViewTxOnExplorer } from "../../components/ViewTxOnExplorer";
 import {
@@ -16,25 +14,20 @@ import {
   TokenAccount,
 } from "../../api/token/TokenAccount";
 import { SerializableToken, Token } from "../../api/token/Token";
-import { isPendingAction, isRejectedAction } from "../../utils/redux";
 
-interface SwapState extends Loadable {
+export interface SwapState {
   fromTokenAccount?: SerializableTokenAccount;
   fromAmount: number;
   toTokenAccount?: SerializableTokenAccount;
   toAmount: number;
-  tokenAccounts: Array<SerializableTokenAccount>;
   selectedPool?: SerializablePool;
   availablePools: Array<SerializablePool>;
 }
 
 const initialState: SwapState = {
-  tokenAccounts: [],
   availablePools: [],
   fromAmount: 0,
   toAmount: 0,
-  loading: false,
-  error: null,
 };
 
 const getToAmount = (
@@ -50,22 +43,6 @@ const getToAmount = (
 };
 
 export const SWAP_SLICE_NAME = "swap";
-export const getOwnedTokens = createAsyncThunk(
-  SWAP_SLICE_NAME + "/getOwnedTokens",
-  async (arg, thunkAPI): Promise<Array<SerializableTokenAccount>> => {
-    const state: RootState = thunkAPI.getState() as RootState;
-    const walletState = state.wallet;
-    const wallet = WalletAPI.getWallet();
-    const TokenAPI = TokenAPIFactory(walletState.cluster);
-
-    if (wallet) {
-      const accountsForWallet = await TokenAPI.getAccountsForWallet(wallet);
-
-      return accountsForWallet.map((tokenAccount) => tokenAccount.serialize());
-    }
-    return [];
-  }
-);
 
 const matches = (
   fromTokenAccount: TokenAccount,
@@ -192,30 +169,9 @@ const swapSlice = createSlice({
       }),
   },
   extraReducers: (builder) => {
-    builder.addCase(executeSwap.fulfilled, (state) => ({
-      ...state,
-      loading: false,
-    }));
-    builder.addCase(getOwnedTokens.fulfilled, (state, action) => ({
-      ...state,
-      tokenAccounts: action.payload,
-      loading: false,
-    }));
     builder.addCase(selectPoolForTokenPair.fulfilled, (state, action) => ({
       ...state,
-      loading: false,
       selectedPool: action.payload || undefined,
-    }));
-
-    // TODO move to a generic reducer
-    builder.addMatcher(isPendingAction, (state) => ({
-      ...state,
-      loading: true,
-    }));
-    builder.addMatcher(isRejectedAction, (state, action) => ({
-      ...state,
-      loading: false,
-      error: action.error.message,
     }));
   },
 });
