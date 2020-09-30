@@ -30,6 +30,8 @@ export const DepositView: FC = () => {
         tokenAccounts={tokenAccounts}
         updateState={updateDepositState}
         selectedPool={selectedPool}
+        cardHeaderTitleFrom=""
+        cardHeaderTitleTo=""
       />
     </>
   );
